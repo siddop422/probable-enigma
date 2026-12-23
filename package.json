@@ -1,0 +1,47 @@
+{
+  "name": "deep-debt",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DEEP DEBT — a night-fishing survival game on Blackwater Lake",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "prepare:game": "python scripts/prepare_game.py",
+    "build:windows": "npm run prepare:game && electron-builder --win nsis portable --x64"
+  },
+  "dependencies": {
+    "@capacitor/android": "6.2.0",
+    "@capacitor/core": "6.2.0",
+    "three": "0.160.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "6.2.0",
+    "electron": "31.7.7",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "com.siddop422.deepdebt",
+    "productName": "DEEP DEBT",
+    "directories": { "output": "dist" },
+    "files": [
+      "desktop/**/*",
+      "www/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ],
+      "artifactName": "DEEP-DEBT-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "portable": { "artifactName": "DEEP-DEBT-${version}-Portable.${ext}" },
+    "asar": true
+  }
+}
