@@ -1,0 +1,188 @@
+name: Build DEEP DEBT for Windows and Android
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Windows x64 executable
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Install packages
+        run: npm install --no-audit --no-fund
+
+      - name: Prepare offline game assets
+        run: npm run prepare:game
+
+      - name: Build installer and portable executable
+        run: npx electron-builder --win nsis portable --x64
+
+      - name: Upload Windows builds
+        uses: actions/upload-artifact@v4
+        with:
+          name: deep-debt-windows
+          path: |
+            dist/*.exe
+          if-no-files-found: error
+          retention-days: 14
+
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Install packages
+        run: npm install --no-audit --no-fund
+
+      - name: Prepare offline game assets
+        run: npm run prepare:game
+
+      - name: Generate Android project
+        run: npx cap add android
+
+      - name: Configure landscape and immersive Android activity
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          data = manifest.read_text(encoding="utf-8")
+          start = data.find("<activity")
+          end = data.find(">", start)
+          if start < 0 or end < 0:
+              raise SystemExit("Android activity tag was not found.")
+          tag = data[start:end + 1]
+          tag = re.sub(r'\\sandroid:screenOrientation="[^"]*"', "", tag)
+          tag = tag[:-1] + ' android:screenOrientation="landscape">'
+          manifest.write_text(data[:start] + tag + data[end + 1:], encoding="utf-8")
+
+          main = Path("android/app/src/main/java/com/siddop422/deepdebt/MainActivity.java")
+          main.parent.mkdir(parents=True, exist_ok=True)
+          main.write_text("""package com.siddop422.deepdebt;
+
+          import android.os.Bundle;
+          import android.view.View;
+          import android.view.WindowManager;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                  hideSystemUi();
+                  getWindow().getDecorView().setOnSystemUiVisibilityChangeListener(
+                      visibility -> hideSystemUi()
+                  );
+              }
+
+              private void hideSystemUi() {
+                  getWindow().getDecorView().setSystemUiVisibility(
+                      View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY |
+                      View.SYSTEM_UI_FLAG_LAYOUT_STABLE |
+                      View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION |
+                      View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN |
+                      View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
+                      View.SYSTEM_UI_FLAG_FULLSCREEN
+                  );
+              }
+          }
+          """, encoding="utf-8")
+          PY
+
+      - name: Sync Android project
+        run: npx cap sync android
+
+      - name: Build installable debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk DEEP-DEBT-1.0.0-Android.apk
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: deep-debt-android
+          path: DEEP-DEBT-1.0.0-Android.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Publish GitHub Release
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Windows builds
+        uses: actions/download-artifact@v4
+        with:
+          name: deep-debt-windows
+          path: release
+
+      - name: Download Android APK
+        uses: actions/download-artifact@v4
+        with:
+          name: deep-debt-android
+          path: release
+
+      - name: Publish DEEP DEBT v1.0.0
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          target_commitish: ${{ github.sha }}
+          name: DEEP DEBT v1.0.0
+          body: |
+            DEEP DEBT — Night Fishing on Blackwater Lake
+
+            Windows: installer and portable x64 executable.
+            Android: landscape APK for direct installation (debug-signed).
+
+            The game bundles Three.js locally and does not need to fetch its game engine from a CDN.
+          files: release/*
+          fail_on_unmatched_files: true
