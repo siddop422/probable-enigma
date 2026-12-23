@@ -31,7 +31,6 @@ SOURCE_SEGMENTS = [
     ("03", 46001),
     ("05", 90001),
     ("06", 112001),
-    ("07", 134001),
     ("08", 156001),
 ]
 THREE_CDN = "https://unpkg.com/three@0.160.0/build/three.module.js"
@@ -52,6 +51,12 @@ def read_source_archive() -> bytes:
         gap_text = "".join(p.read_text(encoding="ascii").strip() for p in gap_files)
         if len(gap_text) != GAP_LENGTH:
             raise SystemExit(f"Expected {GAP_LENGTH} recovery characters; found {len(gap_text)}")
+
+        repair_files = sorted((SOURCE / "segment-repair").glob("repair-*.b64"))
+        repair_text = "".join(p.read_text(encoding="ascii").strip() for p in repair_files)
+        if len(repair_text) != 19999:
+            raise SystemExit(f"Expected 19999 corrected source characters; found {len(repair_text)}")
+        encoded[134001:154000] = repair_text
 
         cursor = 0
         for start, end in GAP_RANGES:
