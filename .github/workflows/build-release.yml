@@ -20,7 +20,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -56,7 +55,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -98,7 +96,7 @@ jobs:
           if start < 0 or end < 0:
               raise SystemExit("Android activity tag was not found.")
           tag = data[start:end + 1]
-          tag = re.sub(r'\\sandroid:screenOrientation="[^"]*"', "", tag)
+          tag = re.sub(r'\sandroid:screenOrientation="[^"]*"', "", tag)
           tag = tag[:-1] + ' android:screenOrientation="landscape">'
           manifest.write_text(data[:start] + tag + data[end + 1:], encoding="utf-8")
 
