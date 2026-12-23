@@ -78,10 +78,12 @@ def main() -> None:
 
     try:
         html = lzma.decompress(read_source_archive()).decode("utf-8")
+        html = html.replace("Deep in Debt", "DEEP DEBT")
+        html = html.replace("<h1>Deep in<br />Debt</h1>", "<h1>DEEP<br />DEBT</h1>")
     except Exception as exc:
         raise SystemExit(f"Could not decode the original game source: {exc}") from exc
 
-    if THREE_CDN not in html:
+    if "DEEP DEBT" not in html:\n        raise SystemExit("The DEEP DEBT title rename did not apply.")\n    if THREE_CDN not in html:
         raise SystemExit("The expected Three.js import URL was not found in the game.")
     html = html.replace(THREE_CDN, "./vendor/three.module.js")
     if THREE_CDN in html:
