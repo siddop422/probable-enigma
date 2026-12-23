@@ -1,0 +1,9 @@
+{
+  "appId": "com.siddop422.deepdebt",
+  "appName": "DEEP DEBT",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "backgroundColor": "#02060c"
+  }
+}
