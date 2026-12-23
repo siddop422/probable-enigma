@@ -88,7 +88,9 @@ def main() -> None:
     except Exception as exc:
         raise SystemExit(f"Could not decode the original game source: {exc}") from exc
 
-    if "DEEP DEBT" not in html:\n        raise SystemExit("The DEEP DEBT title rename did not apply.")\n    if THREE_CDN not in html:
+    if "DEEP DEBT" not in html:
+        raise SystemExit("The DEEP DEBT title rename did not apply.")
+    if THREE_CDN not in html:
         raise SystemExit("The expected Three.js import URL was not found in the game.")
     html = html.replace(THREE_CDN, "./vendor/three.module.js")
     if THREE_CDN in html:
