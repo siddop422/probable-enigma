@@ -152,13 +152,13 @@ jobs:
         run: ./gradlew assembleDebug --no-daemon
 
       - name: Rename APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk DEEP-DEBT-1.0.0-Android.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk DEEP-DEBT-1.1.0-Android.apk
 
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
           name: deep-debt-android
-          path: DEEP-DEBT-1.0.0-Android.apk
+          path: DEEP-DEBT-1.1.0-Android.apk
           if-no-files-found: error
           retention-days: 14
 
@@ -179,14 +179,20 @@ jobs:
           name: deep-debt-android
           path: release
 
-      - name: Publish DEEP DEBT v1.0.0
+      - name: Publish DEEP DEBT v1.1.0
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          target_commitish: ${{ github.sha }}
-          name: DEEP DEBT v1.0.0
+          tag_name: v1.1.0
+          target_commitish: main
+          name: DEEP DEBT v1.1.0
           body: |
             DEEP DEBT — Night Fishing on Blackwater Lake
+
+            Windows display improvements:
+            - Starts in a normal resizable window.
+            - Windowed, borderless and fullscreen modes.
+            - In-game display panel and native Display menu.
+            - Window-size presets from 600×400 up to the primary display size.
 
             Windows: installer and portable x64 executable.
             Android: landscape APK for direct installation (debug-signed).
